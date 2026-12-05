@@ -3844,6 +3844,7 @@ window.addEventListener('load',function(){ if(location.hash==='#privacidade') lg
               <button class="btn btn-accent" onclick="rhApplyFilters()"><i class="fas fa-filter"></i> Filtrar</button>
               <button class="btn btn-gray" onclick="rhReset()"><i class="fas fa-times"></i> Limpar</button>
               <button class="btn btn-success btn-sm" onclick="rhExportCSV()"><i class="fas fa-download"></i> CSV</button>
+              <button class="btn btn-sm" style="background:#ef4444;color:#fff;border:none" onclick="rhImprimirPDF()"><i class="fas fa-file-pdf"></i> Salvar PDF</button>
             </div>
           </div>
 
@@ -20868,6 +20869,12 @@ const RH_DESL_SEED = [
     cargo: 'MOTORISTA DE CARRETA', admissao: '08/07/2023', dataDesligamento: '31/08/2026',
     motivo: 'Oportunidade de Mercado', obs: 'Proposta de outra empresa.', _savedAt: '2026-10-08T10:00:00.000Z'
   },
+  {
+    nome: 'DIRCEU LOPES VIEIRA', matricula: '57',
+    empresa: 'M. MALACARNE TRANSPORTE E LOGISTICA LTDA',
+    cargo: 'MOTORISTA DE CARRETA', admissao: '10/08/2026', dataDesligamento: '11/11/2026',
+    motivo: 'Demissão sem justa causa', obs: '', _savedAt: '2026-11-11T12:00:00.000Z'
+  },
   // ── Importados do relatório "Controle de Turnover" (AI Studio) — Ano 2025 ──
   {
     nome: 'PAULO VILAS BOAS', matricula: '',
@@ -21442,6 +21449,78 @@ function rhExportCSV() {
     };
   });
   exportCSV(rows, 'rh_turnover');
+}
+
+function rhImprimirPDF() {
+  // Monta HTML limpo só com as tabelas de RH para impressão/PDF
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const periodo = (document.getElementById('rhPeriodo')||{}).value || '12';
+  const periodoLbl = periodo === '0' ? 'Todos os períodos' : `Últimos ${periodo} meses`;
+  const nome = (document.getElementById('rhNome')||{}).value || '';
+  const empresa = (document.getElementById('rhEmpresa')||{}).value || '';
+
+  const kpiAdm  = document.getElementById('rh-admitidos')?.textContent || '—';
+  const kpiDesl = document.getElementById('rh-desligados')?.textContent || '—';
+  const kpiAtiv = document.getElementById('rh-ativos')?.textContent || '—';
+  const kpiTurn = document.getElementById('rh-turnover')?.textContent || '—';
+  const kpiTempo= document.getElementById('rh-tempomedio')?.textContent || '—';
+
+  const tblAdmH = document.querySelector('#rhAdmBody')?.closest('table')?.outerHTML || '';
+  const tblDeslH= document.querySelector('#rhDeslBody')?.closest('table')?.outerHTML || '';
+
+  const analise = document.getElementById('rhAnaliseConteudo')?.innerHTML || '';
+
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>RH — Turnover — M. Malacarne</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,sans-serif;font-size:11px;color:#1e2a3a;padding:20px}
+  h1{font-size:16px;margin-bottom:4px}
+  .sub{font-size:11px;color:#555;margin-bottom:16px}
+  .kpi-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .kpi{background:#f1f5f9;border-radius:8px;padding:8px 16px;min-width:100px;text-align:center}
+  .kpi-val{font-size:20px;font-weight:700;color:#1e3a5f}
+  .kpi-lbl{font-size:9px;color:#64748b;margin-top:2px}
+  h2{font-size:12px;font-weight:700;margin:14px 0 6px;border-bottom:1px solid #e2e8f0;padding-bottom:4px}
+  table{width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px}
+  th{background:#1e3a5f;color:#fff;padding:5px 7px;text-align:left}
+  td{padding:4px 7px;border-bottom:1px solid #e2e8f0}
+  tr:nth-child(even) td{background:#f8fafc}
+  .analise{background:#fffbeb;border-left:3px solid #f59e0b;padding:10px;border-radius:6px;margin-bottom:14px;font-size:10px;line-height:1.6}
+  .analise strong{color:#1e3a5f}
+  @media print{button{display:none}}
+  .btn-print{background:#1e3a5f;color:#fff;border:none;padding:8px 20px;border-radius:6px;cursor:pointer;font-size:12px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<h1>🚛 M. Malacarne — RH: Contratações, Desligamentos & Turnover</h1>
+<div class="sub">Relatório gerado em ${hoje} &nbsp;|&nbsp; Período: ${periodoLbl}${nome?' &nbsp;|&nbsp; Funcionário: '+nome:''}${empresa?' &nbsp;|&nbsp; Empresa: '+empresa:''}</div>
+<button class="btn-print" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-val">${kpiAdm}</div><div class="kpi-lbl">Admitidos</div></div>
+  <div class="kpi"><div class="kpi-val">${kpiDesl}</div><div class="kpi-lbl">Desligados</div></div>
+  <div class="kpi"><div class="kpi-val">${kpiAtiv}</div><div class="kpi-lbl">Quadro Ativo</div></div>
+  <div class="kpi"><div class="kpi-val">${kpiTurn}</div><div class="kpi-lbl">Turnover</div></div>
+  <div class="kpi"><div class="kpi-val">${kpiTempo}</div><div class="kpi-lbl">Tempo Médio</div></div>
+</div>
+${analise ? `<div class="analise">${analise}</div>` : ''}
+<h2>Admissões (extraídas dos holerites)</h2>
+${tblAdmH}
+<h2>Desligamentos Registrados</h2>
+${tblDeslH}
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url  = URL.createObjectURL(blob);
+  const win  = window.open(url, '_blank');
+  if (win) {
+    win.addEventListener('load', () => {
+      setTimeout(() => { win.print(); URL.revokeObjectURL(url); }, 400);
+    });
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
